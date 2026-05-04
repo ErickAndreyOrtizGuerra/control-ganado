@@ -7,6 +7,7 @@ import { usePartosPorVaca, eliminarParto } from '../hooks/usePartos'
 import { useEventosSaludPorVaca, eliminarEventoSalud } from '../hooks/useEventosSalud'
 import { supabase } from '../lib/supabase'
 import ConfirmModal from '../components/ConfirmModal'
+import PhotoPickerSheet from '../components/PhotoPickerSheet'
 import { formatFecha, calcularEdad } from '../lib/utils'
 import type { EstadoVaca, ResultadoParto, Parto, EventoSalud, SexoVaca } from '../lib/types'
 
@@ -105,11 +106,11 @@ const TAB_LABEL: Record<Tab, string> = { info: 'Info', fotos: 'Fotos', partos: '
 export default function VacaDetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const fileInputRef = useRef<HTMLInputElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const [tab, setTab] = useState<Tab>('info')
   const [subiendoFoto, setSubiendoFoto] = useState(false)
   const [showMenu, setShowMenu] = useState(false)
+  const [showPhotoPicker, setShowPhotoPicker] = useState(false)
 
   const { vaca, fotos, cargando, error, recargar } = useVaca(id!)
   const { partos, cargando: cargandoPartos, recargar: recargarPartos } = usePartosPorVaca(id!)
@@ -148,14 +149,12 @@ export default function VacaDetailPage() {
     return () => document.removeEventListener('mousedown', handler)
   }, [])
 
-  async function handleFotoChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file || !id) return
+  async function handleFotoSeleccionada(file: File) {
+    if (!id) return
     setSubiendoFoto(true)
     await agregarFotoAVaca(id, file)
     setSubiendoFoto(false)
     recargar()
-    e.target.value = ''
   }
 
   async function handleCambiarEstado(estado: EstadoVaca) {
@@ -389,7 +388,7 @@ export default function VacaDetailPage() {
               <div className="grid grid-cols-3 gap-2">
                 <ActionBtn
                   bg="#EAF3DE" color="#27500A" emoji="📷" label="Foto"
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={() => setShowPhotoPicker(true)}
                   loading={subiendoFoto}
                 />
                 <ActionBtn bg="#EEEDFE" color="#3C3489" emoji="💉" label="Salud" onClick={() => navigate(`/salud/nuevo?vaca=${id}`)} />
@@ -443,7 +442,7 @@ export default function VacaDetailPage() {
               </div>
             )}
             <button
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => setShowPhotoPicker(true)}
               disabled={subiendoFoto}
               className="w-full py-3.5 rounded-xl border-2 border-dashed border-gray-200 text-sm text-gray-400 font-medium flex items-center justify-center gap-2 active:scale-[0.98] transition-transform disabled:opacity-50"
             >
@@ -474,7 +473,11 @@ export default function VacaDetailPage() {
         )}
       </div>
 
-      <input ref={fileInputRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handleFotoChange} />
+      <PhotoPickerSheet
+        visible={showPhotoPicker}
+        onClose={() => setShowPhotoPicker(false)}
+        onFile={handleFotoSeleccionada}
+      />
 
       {/* ── Modales de confirmación ── */}
 

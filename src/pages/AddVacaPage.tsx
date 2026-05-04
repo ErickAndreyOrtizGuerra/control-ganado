@@ -1,7 +1,8 @@
-import { useState, useRef } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Camera } from 'lucide-react'
 import PageWrapper from '../components/layout/PageWrapper'
+import PhotoPickerSheet from '../components/PhotoPickerSheet'
 import { crearVaca } from '../hooks/useVacas'
 
 type Sexo = 'hembra' | 'macho'
@@ -11,7 +12,6 @@ const LABEL_CLASS = 'block text-[13px] font-medium text-gray-500 mb-1.5'
 
 export default function AddVacaPage() {
   const navigate = useNavigate()
-  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [arete, setArete] = useState('')
   const [nombre, setNombre] = useState('')
@@ -21,12 +21,11 @@ export default function AddVacaPage() {
   const [notas, setNotas] = useState('')
   const [foto, setFoto] = useState<File | null>(null)
   const [fotoPreview, setFotoPreview] = useState<string | null>(null)
+  const [showPhotoPicker, setShowPhotoPicker] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
-  function handleFotoChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
+  function handleFotoSeleccionada(file: File) {
     setFoto(file)
     setFotoPreview(URL.createObjectURL(file))
   }
@@ -64,7 +63,7 @@ export default function AddVacaPage() {
         {/* Zona de foto */}
         <button
           type="button"
-          onClick={() => fileInputRef.current?.click()}
+          onClick={() => setShowPhotoPicker(true)}
           className="w-full border-2 border-dashed border-gray-200 rounded-2xl overflow-hidden active:scale-[0.99] transition-transform"
           style={{ height: 160 }}
         >
@@ -79,7 +78,12 @@ export default function AddVacaPage() {
             </div>
           )}
         </button>
-        <input ref={fileInputRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handleFotoChange} />
+
+        <PhotoPickerSheet
+          visible={showPhotoPicker}
+          onClose={() => setShowPhotoPicker(false)}
+          onFile={handleFotoSeleccionada}
+        />
 
         {/* Formulario */}
         <div className="bg-white rounded-xl border border-gray-100 divide-y divide-gray-50">
